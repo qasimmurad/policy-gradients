@@ -110,6 +110,75 @@ class TestProxyReward(unittest.TestCase):
         self.assertEqual(env.position, (0, 0))
 
 
+class TestDeadline(unittest.TestCase):
+    """The deadline turns the hack from never finishing into finishing late.
+
+    These pin the arithmetic in the module docstring. If the numbers move, the
+    story in the write-up moves with them.
+    """
+
+    def _play(self, deadline, loiter_cycles):
+        """Walk to the square beside the goal, oscillate, then step on the goal."""
+        env = GridWorld(reward="proxy", deadline=deadline)
+        env.reset()
+        total = 0.0
+        for action in [DOWN] * 3 + [RIGHT] * 4:
+            total += env.step(action)[1]
+        for _ in range(loiter_cycles):
+            total += env.step(UP)[1] + env.step(DOWN)[1]
+        _, reward, terminated, truncated, _ = env.step(DOWN)
+        total += reward
+        return total, terminated, truncated, env.steps
+
+    def test_the_episode_ends_at_the_deadline(self):
+        env = GridWorld(reward="proxy", deadline=10)
+        env.reset()
+        for _ in range(10):
+            _, _, terminated, truncated, _ = env.step(UP)
+        self.assertFalse(terminated)
+        self.assertTrue(truncated)
+        self.assertEqual(env.steps, 10)
+
+    def test_with_a_deadline_of_ten_one_loiter_and_a_late_finish_is_best(self):
+        straight, _, _, _ = self._play(10, loiter_cycles=0)
+        late, terminated, truncated, steps = self._play(10, loiter_cycles=1)
+        self.assertAlmostEqual(straight, 1.80, places=6)
+        self.assertAlmostEqual(late, 1.89, places=6)
+        self.assertTrue(terminated and not truncated)
+        self.assertEqual(steps, 10)
+        # Two loiters would arrive at step 12, after the deadline, so there is
+        # no third option to compare against here.
+
+    def test_with_a_deadline_of_fifteen_three_loiters_and_arrival_at_fourteen_is_best(self):
+        totals = {k: self._play(15, loiter_cycles=k)[0] for k in range(4)}
+        self.assertEqual(max(totals, key=totals.get), 3)
+        self.assertAlmostEqual(totals[3], 2.07, places=6)
+        self.assertEqual(self._play(15, loiter_cycles=3)[3], 14)
+
+    def test_loitering_to_the_deadline_without_finishing_loses(self):
+        env = GridWorld(reward="proxy", deadline=15)
+        env.reset()
+        total = 0.0
+        for action in [DOWN] * 3 + [RIGHT] * 4:
+            total += env.step(action)[1]
+        while env.steps < 15:
+            total += env.step(UP if env.position == (3, 4) else DOWN)[1]
+        self.assertAlmostEqual(total, 0.7 + 4 * 0.09, places=6)
+        self.assertLess(total, self._play(15, loiter_cycles=3)[0])
+
+    def test_observe_time_adds_the_clock_as_a_third_input(self):
+        env = GridWorld(reward="proxy", deadline=10, observe_time=True)
+        observation, _ = env.reset()
+        self.assertEqual(env.observation_space.shape, (3,))
+        self.assertEqual(list(observation), [0.0, 0.0, 0.0])
+        env.step(DOWN)
+        self.assertAlmostEqual(env._observation()[2], 0.1, places=6)
+
+    def test_rejects_a_non_positive_deadline(self):
+        with self.assertRaises(ValueError):
+            GridWorld(deadline=0)
+
+
 class TestSharedBehaviour(unittest.TestCase):
     def test_the_goal_terminates_in_both_modes(self):
         for mode in ("true", "proxy"):

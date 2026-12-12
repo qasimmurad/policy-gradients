@@ -9,10 +9,11 @@ stop.
 Depends on torch, Gymnasium for CartPole, the gridworld in rl/envs, and RunLogger
 and export_policy from rl/tools.
 
-Everything here is textbook REINFORCE with no baseline, which is deliberate.
-The loss docstring says where a baseline would go and why it is the obvious next
-change. Environment construction and the random baseline live elsewhere, in
-rl/envs and rl/tools, so this file holds the algorithm and nothing else.
+Everything here is textbook REINFORCE. The baseline is off by default so the
+early runs stay reproducible, and `--baseline` turns it on. The loss docstring
+says what it does and why. Environment construction and the random baseline
+live elsewhere, in rl/envs and rl/tools, so this file holds the algorithm and
+nothing else.
 """
 
 from __future__ import annotations
@@ -124,19 +125,57 @@ def run_episode(
     return log_probs, rewards, metrics
 
 
-def reinforce_loss(log_probs: list[torch.Tensor], returns: list[float]) -> torch.Tensor:
+class RunningBaseline:
+    """An exponential moving average of the returns seen so far.
+
+    REINFORCE weights each log probability by the return that followed it, and
+    every return in CartPole is positive, so without a baseline every action in
+    every episode is pushed up and only the size of the push tells good from
+    bad. One unlucky episode then produces one large noisy step, which is where
+    the CartPole collapses came from. Subtracting a baseline that does not depend
+    on the action leaves the expected gradient where it was and removes most of
+    that noise.
+
+    The baseline has to be a running average across episodes, not the mean of
+    the current episode. Centring each episode on its own mean makes every
+    episode look average, so an episode that reached the goal and one that
+    loitered until the deadline produce the same sized update, and the agent
+    cannot learn that finishing was better. The deadline runs found that out
+    the hard way.
+    """
+
+    def __init__(self, momentum: float = 0.9) -> None:
+        self.momentum = momentum
+        self.mean: float | None = None
+
+    def update(self, returns: list[float]) -> float:
+        """Fold this episode's returns in and give back the baseline to use for it.
+
+        The value returned is the average before this episode is folded in, so
+        the baseline never depends on the actions it is about to score.
+        """
+        current = float(np.mean(returns))
+        if self.mean is None:
+            self.mean = current
+            return current
+        previous = self.mean
+        self.mean = self.momentum * previous + (1.0 - self.momentum) * current
+        return previous
+
+
+def reinforce_loss(
+    log_probs: list[torch.Tensor], returns: list[float], baseline: float = 0.0
+) -> torch.Tensor:
     """The REINFORCE objective, shaped as something an optimiser can minimise.
 
     The gradient we want ascends log pi(a|s) weighted by the return that
     followed it, so what gets handed to the optimiser is its negative: minus the
-    sum of log probability times return. An action followed by a high return
-    becomes more likely, one followed by a low return becomes less likely.
-
-    There is no baseline here yet. Subtracting one, usually the mean return,
-    leaves the gradient unbiased while cutting its variance, and is the obvious
-    next thing to add.
+    sum of log probability times (return minus baseline). An action followed by
+    a better than usual return becomes more likely, one followed by a worse than
+    usual return becomes less likely. With `baseline` at zero this is the plain
+    algorithm the early runs used.
     """
-    weights = torch.as_tensor(returns, dtype=torch.float32)
+    weights = torch.as_tensor(returns, dtype=torch.float32) - baseline
     return -(torch.stack(log_probs) * weights).sum()
 
 
@@ -147,17 +186,27 @@ def train(args: argparse.Namespace) -> None:
     after each, logs every episode through RunLogger, and calls export_policy at
     the end so the browser demo can replay the trained weights.
     """
-    env = make_env(args.env, args.reward)
+    env = make_env(args.env, args.reward, args.deadline, args.observe_time)
     env.reset(seed=args.seed)
 
     policy = Policy(env.observation_space.shape[0], env.action_space.n, args.hidden)
     optimiser = torch.optim.Adam(policy.parameters(), lr=args.lr)
 
     run_name = args.run_name or f"{args.env}-reinforce"
+    # Deadline runs get their own env name on purpose. Their policies take a
+    # third input, the clock, and the browser demo only knows how to feed the
+    # two position inputs, so tagging them keeps the demo from listing a policy
+    # it cannot replay. The runs page charts them like any other run.
+    if args.env == "cartpole":
+        env_name = "CartPole-v1"
+    elif args.deadline is not None:
+        env_name = "gridworld-deadline"
+    else:
+        env_name = args.env
     config: dict[str, Any] = {
-        "env": "CartPole-v1" if args.env == "cartpole" else args.env,
+        "env": env_name,
         "algorithm": "REINFORCE",
-        "baseline": False,
+        "baseline": args.baseline,
         "episodes": args.episodes,
         "learning_rate": args.lr,
         "gamma": args.gamma,
@@ -167,12 +216,17 @@ def train(args: argparse.Namespace) -> None:
     }
     if args.env == "gridworld":
         config["reward_mode"] = args.reward
+        config["deadline"] = args.deadline
+        config["observe_time"] = args.observe_time
+
+    running = RunningBaseline() if args.baseline else None
 
     with RunLogger(run_name, config) as logger:
         for episode in range(args.episodes):
             log_probs, rewards, metrics = run_episode(env, policy, EPISODE_STEP_CAP)
             returns = discounted_returns(rewards, args.gamma)
-            loss = reinforce_loss(log_probs, returns)
+            baseline = running.update(returns) if running is not None else 0.0
+            loss = reinforce_loss(log_probs, returns, baseline)
 
             optimiser.zero_grad()
             loss.backward()
@@ -202,6 +256,22 @@ def main() -> None:
         default="reinforce",
         help="random acts uniformly and does not learn, for a baseline run",
     )
+    parser.add_argument(
+        "--deadline",
+        type=int,
+        default=None,
+        help="gridworld only, end the episode after this many steps instead of 50",
+    )
+    parser.add_argument(
+        "--observe-time",
+        action="store_true",
+        help="gridworld only, let the policy see steps taken over the cap as a third input",
+    )
+    parser.add_argument(
+        "--baseline",
+        action="store_true",
+        help="subtract a running average of past returns before weighting log probabilities",
+    )
     parser.add_argument("--episodes", type=int, default=500)
     parser.add_argument("--lr", type=float, default=0.01)
     parser.add_argument("--gamma", type=float, default=0.99)
@@ -212,13 +282,15 @@ def main() -> None:
 
     if args.env == "cartpole" and args.reward is not None:
         parser.error("--reward applies to the gridworld only")
+    if args.env == "cartpole" and (args.deadline is not None or args.observe_time):
+        parser.error("--deadline and --observe-time apply to the gridworld only")
     args.reward = args.reward or "true"
 
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    env = make_env(args.env, args.reward)
+    env = make_env(args.env, args.reward, args.deadline, args.observe_time)
     if args.agent == "random":
         run_random_baseline(env, args.episodes, args.env, args.run_name)
     else:

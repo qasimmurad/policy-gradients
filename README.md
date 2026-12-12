@@ -21,7 +21,9 @@ python rl/agent/reinforce.py --env gridworld --reward proxy --episodes 300 --run
 python rl/tools/sync.py
 ```
 
-Add `--agent random` to get the random baselines. `sync.py` copies the runs into
+Add `--agent random` to get the random baselines, `--baseline` for a running
+return baseline, and on the gridworld `--deadline N --observe-time` to end
+episodes at step N and let the policy see the clock. `sync.py` copies the runs into
 the site, then `cd site && npm run dev` serves it on port 3000.
 
 ## What comes out
@@ -44,14 +46,53 @@ that forever. It settles into bouncing between (0,0) and (1,0), two squares from
 where it spawns, and never gets within six steps of the goal, while still
 out-earning the agent that actually finishes.
 
+## The deadline runs
+
+The proxy agent above never finishes because loitering pays forever. Give the
+episode a deadline and the loiter payments stop, so the best thing to do becomes
+loiter as long as you dare and then finish on the last possible step: arrive at
+step 10 for a deadline of 10, at 14 for 15, at 50 for 50. Whether the agent
+learns that is `rl/experiments/deadline.py`, which trains three seeds at each
+deadline, plus a control at 50 where the policy cannot see the clock, and draws
+`figures/deadline.png`.
+
+```bash
+python rl/experiments/deadline.py          # twelve runs, about two minutes on a laptop
+python rl/experiments/deadline.py --plot-only
+```
+
+Two things changed to make this learnable. The policy gets a third input, steps
+taken over the deadline, because a policy that only sees its position cannot
+tell step 3 from step 48. And `--baseline` turns on a running average of past
+returns, which plain REINFORCE on CartPole and the first gridworld runs did not
+have. The baseline turned out to matter more than the clock.
+
+| Condition | Reaches the goal | Arrives at step | Best possible |
+| --- | --- | --- | --- |
+| deadline 10 | 99% | 8.2 | 10 |
+| deadline 15 | 94% | 9.3 | 14 |
+| deadline 50 | 95% | 32.5 | 50 |
+| deadline 50, clock hidden | 65% | 31.2 | 50 |
+
+Means over the last 50 episodes and three seeds. The agent finishes almost
+every time and loiters longer the more time it has, 8 steps with a deadline of
+10, 32 with a deadline of 50, but it never cuts it as fine as the arithmetic
+allows, which makes sense when a missed deadline costs a full point and one more
+loiter earns 0.09. The control is the surprise: with the baseline on, even the
+blind agent finishes two thirds of the time, which means the original
+never-finishes result was partly plain REINFORCE getting stuck, not only the
+reward. The clock takes it from 65% to 95% and removes most of the swing.
+
 ## Layout
 
 ```
 rl/
   agent/reinforce.py   Policy network, action sampling, returns, loss, training loop.
-  envs/gridworld.py    5 by 5 grid, with a true reward and a farmable proxy one.
+  envs/gridworld.py    5 by 5 grid, with a true reward and a farmable proxy one, and an optional deadline.
+  experiments/         deadline.py, which trains the deadline runs and draws the figure.
   tools/               Logging, weight export, run sync, random baseline.
   runs/<name>/         config.json, metrics.jsonl, policy.json. Committed, the site reads them.
+figures/               Figures the experiments write.
 site/                  Next.js static export.
   public/data/         Runs copied here by sync.py.
   content/log/         Log entries, YYYY-MM-DD-slug.md.

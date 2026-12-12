@@ -1,0 +1,16 @@
+{
+  "run_name": "grid-deadline-N10-s1",
+  "created_at": "2026-12-12T15:57:25Z",
+  "env": "gridworld-deadline",
+  "algorithm": "REINFORCE",
+  "baseline": true,
+  "episodes": 1000,
+  "learning_rate": 0.01,
+  "gamma": 0.99,
+  "hidden_size": 64,
+  "optimizer": "Adam",
+  "seed": 1,
+  "reward_mode": "proxy",
+  "deadline": 10,
+  "observe_time": true
+}
