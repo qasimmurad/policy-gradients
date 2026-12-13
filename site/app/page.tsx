@@ -84,6 +84,10 @@ export default function HomePage() {
           The five experiments in order, each with what the question was, what
           came out, the figure, and the runs behind it.
         </SectionLink>
+        <SectionLink href="/writeup" title="Write-up">
+          The whole project in one piece, from what REINFORCE does to what the
+          GPT-2 runs showed, with the equations and the figures.
+        </SectionLink>
         <div className="border-t border-rule" />
       </section>
     </div>

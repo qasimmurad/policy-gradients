@@ -1,5 +1,8 @@
 import ReactMarkdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import "katex/dist/katex.min.css";
 
 import { withBasePath } from "@/lib/basePath";
 
@@ -7,8 +10,10 @@ import { withBasePath } from "@/lib/basePath";
  * Renders a markdown string for the log and the write-up.
  *
  * `remark-gfm` adds tables, strikethrough and task lists on top of standard
- * markdown. Images are written as ordinary markdown and resolve against
- * `public/`, so `![caption](/log-images/reward.png)` works.
+ * markdown, and `remark-math` with `rehype-katex` renders `$...$` and `$$...$$`
+ * the same way GitHub does, so the write-up reads the same in both places.
+ * Images are written as ordinary markdown and resolve against `public/`, so
+ * `![caption](/log-images/reward.png)` works.
  *
  * Rendering happens at build time in a server component, so none of the parser
  * is shipped to the browser.
@@ -36,11 +41,13 @@ export function Markdown({ children }: { children: string }) {
         "prose-code:bg-ink/6 prose-code:px-1 prose-code:py-0.5",
         "prose-code:text-[0.85em] prose-code:font-normal",
         "prose-pre:ring-1 prose-pre:ring-rule",
+        "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
         "prose-img:ring-1 prose-img:ring-rule",
       ].join(" ")}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
           // A wide table should scroll inside itself rather than push the
           // whole page sideways on a phone.

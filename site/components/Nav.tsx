@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Home" },
   { href: "/demo", label: "Demo" },
   { href: "/experiments", label: "Experiments" },
+  { href: "/writeup", label: "Write-up" },
 ];
 
 export function Nav() {

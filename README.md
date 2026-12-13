@@ -2,8 +2,9 @@
 
 This is REINFORCE in PyTorch, written for my deep learning class. I used it on CartPole first to check it worked, then on a 5 by 5 gridworld where the reward pays for moving towards the goal, which the agent exploited by moving back and forth next to the goal instead of reaching it. The later experiments change the episode length and the penalty for moving away to see when that stops happening. The last one runs the same code on GPT-2 with a sentiment classifier as the reward.
 
-The demo, the figures and the curves from every run are at
-**https://qasimmurad.github.io/policy-gradients/**.
+The write-up is [writeup.md](writeup.md), and the demo, the figures and the
+curves from every run are at **https://qasimmurad.github.io/policy-gradients/**,
+which has the write-up too.
 
 ## Reproduce it
 
@@ -143,5 +144,5 @@ rl/lm/sentiment.py      The same loss on GPT-2, plus the Colab notebook and the 
 rl/runs/                Every run's config, metrics and weights.
 rl/tools/               The run logger and sync.py, which copies runs into the site.
 site/                   Next.js site with the demo, the charts and the log.
-figures/                deadline.png, penalty.png, sentiment.png.
+figures/                The five figures the write-up uses.
 ```

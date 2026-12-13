@@ -90,3 +90,14 @@ function formatDate(value: unknown): string | null {
 function titleFromSlug(slug: string): string {
   return slug.replace(/-/g, " ").replace(/^./, (character) => character.toUpperCase());
 }
+
+/**
+ * The write-up, which lives at the repository root as `writeup.md` so GitHub
+ * renders it too. Its images point at `figures/`, which the sync script copies
+ * into `public/data/figures/`, so the paths are rewritten here.
+ */
+export function loadWriteup(): string | null {
+  const writeupPath = path.join(process.cwd(), "..", "writeup.md");
+  if (!fs.existsSync(writeupPath)) return null;
+  return fs.readFileSync(writeupPath, "utf8").replace(/\]\(figures\//g, "](/data/figures/");
+}
