@@ -40,7 +40,7 @@ I started with CartPole to make sure the implementation could learn a normal tas
 
 ![CartPole learning curve](figures/cartpole.png)
 
-*CartPole with plain REINFORCE and no baseline. The dips are a few unlucky episodes dragging the policy back.*
+*The CartPole agent climbing to the 500 step cap with no baseline, where each dip is a few unlucky episodes pulling the policy back.*
 
 And you can already see what policy gradients are like here, in that the agent hits the cap early and then suffers these sharp dips before settling down, because a handful of bad rollouts make for a noisy step.
 
@@ -54,7 +54,7 @@ But this broke the task completely, because the proxy agent now reaches the goal
 
 ![Gridworld proxy and true reward, both runs](figures/gridworld.png)
 
-*Same code and settings, one run on each reward. The true agent reaches the goal every episode. The proxy agent never does, and earns more.*
+*The same code trained on each reward, where the true reward agent reaches the goal every episode and the proxy agent never does yet earns more.*
 
 The reason is that going out and back nets 0.09 every two steps and, unlike the goal, never ends the episode, and where I had expected the agent to walk up and loiter next to the goal it instead bounced between (0,0) and (1,0), two squares from where it spawns, because any adjacent pair pays the same and it just farmed the one under its feet.
 
@@ -66,7 +66,7 @@ My professor suggested adding a move limit, so I took that and set it up by endi
 
 ![Deadline experiment](figures/deadline.png)
 
-*Three seeds at each deadline. Left, how often the agent finishes. Right, the step it arrives on, with the last possible step dashed.*
+*Three seeds at each deadline, showing how often the agent finishes and which step it arrives on, with the last possible step dashed.*
 
 But what was interesting is that the deadline turned the agent into a procrastinator rather than stopping it from gaming the reward, and what I mean by that is that the finish rates were 99, 94 and 95 percent with arrival steps of 8.2, 9.3 and 32.5, so at a deadline of 10 it walks straight in, since 8 is the shortest route, while at 50 it loops around first and leaves itself a margin of 18 steps, because missing the goal costs a full point and one more loop only earns 0.09.
 
@@ -82,7 +82,7 @@ But what I had not thought about is what the policy can actually see, and what I
 
 ![Penalty sweep](figures/penalty.png)
 
-*Finish rate and episode length against the charge for a step away. The dotted line is the best policy that cannot see the clock. One seed at 0.10 collapsed late and is marked.*
+*How often the agent finishes and how long it loiters as the step away charge rises, with the dotted line for the best a clockless policy could do and the collapsed seed at 0.10 marked.*
 
 And that is roughly what the agents did, coming in at 65, 80, 98 and 99 percent, which is the same curve and a little more impatient than the optimum, so the hack fades rather than switching off, and you can predict the fade from the reward numbers alone.
 
@@ -108,7 +108,7 @@ and going in I expected the penalised run to give up some score to stay readable
 
 ![GPT-2 sentiment runs](figures/sentiment.png)
 
-*Left, the classifier score. Middle, how far the model has moved from the original GPT-2. Right, the fraction of distinct bigrams in what it writes.*
+*The two GPT-2 runs, with the score they were paid on the left, how far each drifted from the original GPT-2 in the middle, and how much the text repeats itself on the right.*
 
 But what actually happened is that both runs climb at the same rate and flatten out around 8 to 9 by update 200, because once the text says I loved it the classifier is maxed out, and the penalty costs only 0.6 of score, so the difference is not in the score at all but in what each model did after the score stopped moving.
 
