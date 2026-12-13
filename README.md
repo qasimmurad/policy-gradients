@@ -1,11 +1,11 @@
 # Policy gradients from scratch
 
 REINFORCE written by hand in PyTorch for my deep learning class. I wanted to
-see what a policy gradient does when the reward is slightly wrong, so the repo
+see what a policy gradient does when the reward is slightly wrong. The repo
 goes CartPole, then a small gridworld with a reward I broke on purpose, then
 the same loss on GPT-2 with a sentiment classifier as the reward. The gridworld
-agent learned to farm the broken reward instead of finishing, and the rest of
-the project is about what makes that behaviour come and go.
+agent learned to farm the broken reward instead of finishing, and the rest is
+about what makes that come and go.
 
 Demo, charts and the experiment log are at
 **https://qasimmurad.github.io/policy-gradients/**. The write-up is on Medium
@@ -13,8 +13,8 @@ and linked from the site.
 
 ## Reproduce it
 
-Everything except GPT-2 runs on a laptop CPU in a few minutes total. Seeds are
-fixed, so you should get the same numbers as below, not just similar ones.
+Everything except GPT-2 runs on a laptop CPU in a few minutes. Seeds are
+fixed, so you should get the same numbers as below.
 
 ```bash
 git clone https://github.com/qasimmurad/policy-gradients.git
@@ -34,11 +34,10 @@ python rl/agent/reinforce.py --env cartpole --episodes 500 --run-name cartpole-v
 ```
 
 The tests pin the arithmetic everything else depends on. The two gridworld runs
-are the main result, and they differ only in which reward the agent is given.
-Each run writes `config.json`, `metrics.jsonl` and `policy.json` to
-`rl/runs/<name>/`. Those are committed, so the demo works without training
-anything. `python rl/tools/sync.py` copies runs into the site, and `cd site &&
-npm install && npm run dev` serves it locally.
+are the main result. Each run writes `config.json`, `metrics.jsonl` and
+`policy.json` to `rl/runs/<name>/`, and those are committed, so the demo works
+without training anything. `python rl/tools/sync.py` copies runs into the
+site, and `cd site && npm install && npm run dev` serves it locally.
 
 ## The gridworld
 
@@ -62,9 +61,9 @@ only thing that changed.
 ## Deadline
 
 My professor asked what happens if the episode ends at step N instead of 50.
-The proxy's best move becomes loiter as long as you can and then finish on the
-last possible step. The policy needs to see the clock to do that, so
-`--observe-time` adds the step count as a third input, and these runs use a
+The proxy's best move becomes loiter as long as you can, then finish on the
+last possible step. The policy needs to see the clock for that, so
+`--observe-time` adds the step count as a third input. These runs also use a
 running baseline on the returns, which the first runs did not.
 
 | Deadline | Reached the goal | Arrived on step | Last step it could have |
@@ -75,22 +74,21 @@ running baseline on the returns, which the first runs did not.
 | 50, clock hidden | 65% | 31.2 | 50 |
 
 8 is the shortest route, so 8.2 at a deadline of 10 means a tight deadline
-removes the hack. A loose one brings it back as procrastination, the agent
-uses most of its spare steps at 50, but it leaves a margin of 2, 5 and 18
-steps because missing the deadline costs a full point and one more loiter
-earns 0.09. The last row surprised me. With the baseline on, even the agent
-that cannot see the clock finishes two thirds of the time, so the original
-never-finishes result was partly plain REINFORCE getting stuck, not only the
-reward.
+removes the hack. A loose one brings it back as procrastination, though the
+agent leaves a margin of 2, 5 and 18 steps, since missing the deadline costs a
+full point and one more loiter earns 0.09. The last row surprised me. With the
+baseline on, even the agent that cannot see the clock finishes two thirds of
+the time, so the original never-finishes result was partly REINFORCE getting
+stuck, not only the reward.
 
 ## Penalty sweep
 
 The other dial is what a step away costs, `--away-penalty`. A loiter cycle
-nets 0.1 minus that, so loitering stops beating walking in at about 0.048. The
-sharper prediction is for a policy with no clock. It cannot loiter and then
-finish at step 50, all it can do is pick one probability of stepping onto the
-goal each time it stands beside it, and the best probability rises with the
-penalty. The script works that out exactly.
+nets 0.1 minus that, so loitering stops beating walking in at about 0.048. A
+policy with no clock cannot loiter and then finish at step 50. All it can do
+is pick one probability of stepping onto the goal each time it stands beside
+it, and the best probability rises with the penalty. The script works that
+out exactly, which gives a prediction to hold the agent against.
 
 | Penalty | Reached the goal | Predicted | Episode length | Predicted |
 | --- | --- | --- | --- | --- |
@@ -100,11 +98,10 @@ penalty. The script works that out exactly.
 | 0.07 | 99% | 94% | 10.5 | 21 |
 | 0.10 | 67% | 100% | 22.3 | 8 |
 
-Means over three seeds. The learned agent follows the predicted curve, a bit
-more impatient than the optimum. The 0.10 row is one seed that sat at 100%
-until episode 850 and then collapsed to never finishing, the same kind of
-collapse CartPole shows. The figure marks it. The demo lists one run per
-penalty and replays each against its own penalty.
+Means over three seeds. The agent follows the predicted curve, a bit more
+impatient than the optimum. The 0.10 row is one seed that sat at 100% until
+episode 850 and then collapsed to never finishing, the same collapse CartPole
+shows. The figure marks it.
 
 ## GPT-2
 
@@ -119,9 +116,9 @@ the original GPT-2.
 This needs a GPU and downloads about 800 MB of models, so it is the one part
 that does not run on a laptop. `rl/lm/GPT2_Sentiment_REINFORCE.ipynb` runs it
 on Colab in about twenty minutes. Metrics and sample generations are committed
-under `rl/runs/gpt2-sentiment-kl0/` and `rl/runs/gpt2-sentiment-kl0.1/`.
-Weights are not, GPT-2 is 500 MB. `python rl/lm/sentiment.py --smoke` checks
-the code on tiny random models with no download.
+under `rl/runs/gpt2-sentiment-kl0/` and `kl0.1/`. Weights are not, GPT-2 is
+500 MB. `python rl/lm/sentiment.py --smoke` checks the code on tiny random
+models with no download.
 
 | | Classifier score | KL to GPT-2 | Distinct bigrams |
 | --- | --- | --- | --- |
@@ -129,7 +126,7 @@ the code on tiny random models with no download.
 | no KL penalty | 8.9 | 40 | 0.93 |
 | KL penalty 0.1 | 8.3 | 13 | 0.99 |
 
-Both runs reach the same score and then stop, the classifier is saturated.
+Both runs reach the same score and stop there, the classifier is saturated.
 Without the penalty the model keeps drifting from GPT-2 after the score has
 stopped improving and the text starts to repeat. With it the drift levels off
 and the text stays varied. The same prompt went to "an epic thrill! I loved it
@@ -140,14 +137,13 @@ sentence.
 
 ## Flags and layout
 
-`--agent random` logs a random policy. `--baseline` turns on the running
-return baseline. On the gridworld, `--deadline N --observe-time` ends the
-episode at step N and shows the policy the clock, and `--away-penalty p` sets
-what a step away costs.
+`--agent random` logs a random policy, `--baseline` turns on the running
+return baseline, and on the gridworld `--deadline N --observe-time` and
+`--away-penalty p` do what the sections above describe.
 
 ```
 rl/agent/reinforce.py   The policy network, the loss, the baseline and the training loop.
-rl/envs/                CartPole wrapper and the gridworld, with its tests.
+rl/envs/                make_env for CartPole and the gridworld, with the gridworld tests.
 rl/experiments/         deadline.py and penalty.py, which train their runs and draw the figures.
 rl/lm/sentiment.py      The same loss on GPT-2, plus the Colab notebook and the prompts.
 rl/runs/                Every run's config, metrics and weights.
