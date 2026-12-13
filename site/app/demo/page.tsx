@@ -71,8 +71,9 @@ export default function DemoPage() {
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Demo</h1>
         <p className="mt-3 max-w-2xl text-muted">
-          Both environments run entirely in your browser, replaying the weights
-          that came out of training. Nothing is computed on a server.
+          CartPole and the gridworld run in your browser, replaying the weights
+          that came out of training. GPT-2 is too big for that, so its tab shows
+          the text it wrote as training went on. Nothing is computed on a server.
         </p>
       </header>
 

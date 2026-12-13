@@ -29,7 +29,8 @@ RUNS_DIR = REPO_ROOT / "rl" / "runs"
 DATA_DIR = REPO_ROOT / "site" / "public" / "data"
 
 # Only these are copied into the site. Anything else in a run folder stays put.
-COPIED_FILES = ("config.json", "metrics.jsonl", "policy.json", "notes.md")
+COPIED_FILES = ("config.json", "metrics.jsonl", "policy.json", "notes.md", "samples.json")
+FIGURES_DIR = REPO_ROOT / "figures"
 
 MOVING_AVERAGE_WINDOW = 20
 RECENT_EPISODES = 50
@@ -235,6 +236,14 @@ def sync(runs_dir: Path = RUNS_DIR, data_dir: Path = DATA_DIR, quiet: bool = Fal
         "moving_average_window": MOVING_AVERAGE_WINDOW,
         "runs": entries,
     }
+
+    # The experiment figures, so the site can show them next to the runs
+    # they came from. Only when syncing the real repo, the tests use temp dirs.
+    if data_dir == DATA_DIR and FIGURES_DIR.is_dir():
+        figures_target = data_dir / "figures"
+        figures_target.mkdir(parents=True, exist_ok=True)
+        for figure in sorted(FIGURES_DIR.glob("*.png")):
+            shutil.copy2(figure, figures_target / figure.name)
 
     index_path = data_dir / "index.json"
     with open(index_path, "w", encoding="utf-8") as handle:

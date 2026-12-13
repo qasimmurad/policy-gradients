@@ -8,9 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/demo", label: "Demo" },
-  { href: "/runs", label: "Runs" },
-  { href: "/log", label: "Log" },
-  { href: "/writeup", label: "Write-up" },
+  { href: "/experiments", label: "Experiments" },
 ];
 
 export function Nav() {
@@ -22,7 +20,7 @@ export function Nav() {
     <header className="border-b border-rule">
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-baseline gap-x-6 gap-y-2 px-5 py-5 sm:px-8">
         <Link href="/" className="mr-auto font-serif text-base font-semibold">
-          Policy gradients from scratch
+          REINFORCE on CartPole, a gridworld and GPT-2
         </Link>
 
         <nav aria-label="Main" className="-mx-1.5 flex items-baseline gap-1 overflow-x-auto">

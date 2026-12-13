@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CartPoleDemo, type DemoRun as CartPoleRun } from "./CartPoleDemo";
+import { GPT2Demo } from "./GPT2Demo";
 import { GridWorldDemo, type DemoRun as GridWorldRun } from "./GridWorldDemo";
 
 /**
@@ -18,7 +19,7 @@ export function DemoSwitcher({
   cartpole: CartPoleRun[];
   gridworld: GridWorldRun[];
 }) {
-  const [environment, setEnvironment] = useState<"cartpole" | "gridworld">("cartpole");
+  const [environment, setEnvironment] = useState<"cartpole" | "gridworld" | "gpt2">("cartpole");
 
   return (
     <div>
@@ -27,6 +28,7 @@ export function DemoSwitcher({
           [
             ["cartpole", "CartPole"],
             ["gridworld", "Gridworld"],
+            ["gpt2", "GPT-2"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -54,6 +56,17 @@ export function DemoSwitcher({
             trained network replayed from its exported weights.
           </p>
           <CartPoleDemo runs={cartpole} />
+        </>
+      ) : environment === "gpt2" ? (
+        <>
+          <p className="mb-8 max-w-2xl text-muted">
+            GPT-2 is too big to replay here, so this shows what it wrote. Both
+            sentiment runs saved a continuation for the same four prompts every
+            25 updates. Drag through training and watch the one without a KL
+            penalty drift into repeating itself while the other keeps writing
+            sentences, for the same score.
+          </p>
+          <GPT2Demo />
         </>
       ) : (
         <>

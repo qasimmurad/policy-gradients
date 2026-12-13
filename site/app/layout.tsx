@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Policy gradients from scratch",
-    template: "%s | Policy gradients from scratch",
+    default: "REINFORCE on CartPole, a gridworld and GPT-2",
+    template: "%s | REINFORCE on CartPole, a gridworld and GPT-2",
   },
   description:
-    "Building a REINFORCE agent from scratch in PyTorch, with a live in-browser demo, training curves from real runs, and a dated experiment log.",
+    "REINFORCE in PyTorch, run on CartPole, a gridworld with a reward that can be farmed, and GPT-2 with a sentiment classifier as the reward. Demo, curves and figures from the real runs.",
 };
 
 /**
@@ -44,7 +44,7 @@ export default function RootLayout({
         </main>
         <footer className="border-t border-rule">
           <div className="mx-auto w-full max-w-3xl px-5 py-8 text-sm text-muted sm:px-8">
-            A deep learning tutorial project. Everything on this site is built
+            A deep learning class project. Everything on this site is built
             from the run data in the repository.
           </div>
         </footer>

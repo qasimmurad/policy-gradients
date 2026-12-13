@@ -90,39 +90,3 @@ function formatDate(value: unknown): string | null {
 function titleFromSlug(slug: string): string {
   return slug.replace(/-/g, " ").replace(/^./, (character) => character.toUpperCase());
 }
-
-export type Writeup = {
-  title: string;
-  intro: string[];
-  updated: string | null;
-  body: string;
-};
-
-/**
- * `content/writeup.md`.
- *
- * The home page shows the `intro` paragraphs from the frontmatter, so the plain
- * language summary and the report itself stay in one file and cannot drift
- * apart.
- */
-export function loadWriteup(): Writeup {
-  const writeupPath = path.join(CONTENT_DIR, "writeup.md");
-  if (!fs.existsSync(writeupPath)) {
-    return { title: "Write-up", intro: [], updated: null, body: "Coming soon." };
-  }
-
-  const parsed = matter(fs.readFileSync(writeupPath, "utf8"));
-  const data = parsed.data as Record<string, unknown>;
-  const intro = Array.isArray(data.intro)
-    ? data.intro.filter((paragraph): paragraph is string => typeof paragraph === "string")
-    : typeof data.intro === "string"
-      ? [data.intro]
-      : [];
-
-  return {
-    title: typeof data.title === "string" ? data.title : "Write-up",
-    intro,
-    updated: typeof data.updated === "string" ? data.updated : formatDate(data.updated),
-    body: parsed.content.trim(),
-  };
-}
