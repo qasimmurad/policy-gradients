@@ -1,4 +1,4 @@
-# Policy gradients from scratch
+# REINFORCE on CartPole, a gridworld and GPT-2
 
 This is REINFORCE in PyTorch, written for my deep learning class. I used it on CartPole first to check it worked, then on a 5 by 5 gridworld where the reward pays for moving towards the goal, which the agent exploited by moving back and forth next to the goal instead of reaching it. The later experiments change the episode length and the penalty for moving away to see when that stops happening. The last one runs the same code on GPT-2 with a sentiment classifier as the reward.
 
