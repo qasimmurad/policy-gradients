@@ -161,7 +161,7 @@ def load_prompts(tokenizer, smoke: bool = False) -> list[str]:
 
     from datasets import load_dataset
 
-    reviews = load_dataset("imdb", split="train")
+    reviews = load_dataset("stanfordnlp/imdb", split="train")
     prompts = []
     for row in reviews:
         text = row["text"].replace("<br />", " ").strip()
