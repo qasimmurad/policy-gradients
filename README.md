@@ -74,22 +74,63 @@ have. The baseline turned out to matter more than the clock.
 | deadline 50 | 95% | 32.5 | 50 |
 | deadline 50, clock hidden | 65% | 31.2 | 50 |
 
-Means over the last 50 episodes and three seeds. The agent finishes almost
-every time and loiters longer the more time it has, 8 steps with a deadline of
-10, 32 with a deadline of 50, but it never cuts it as fine as the arithmetic
-allows, which makes sense when a missed deadline costs a full point and one more
-loiter earns 0.09. The control is the surprise: with the baseline on, even the
-blind agent finishes two thirds of the time, which means the original
-never-finishes result was partly plain REINFORCE getting stuck, not only the
-reward. The clock takes it from 65% to 95% and removes most of the swing.
+Means over the last 50 episodes and three seeds. Walking in takes 8 steps, so
+8.2 at a deadline of 10 is no loitering at all: a tight deadline removes the
+hack. Loosen it and the hack comes back as procrastination, one spare step at
+15 and twenty four spare steps at 50. The agent never cuts it as fine as the
+arithmetic allows, leaving a margin of 2, 5 and 18 steps, which makes sense when
+a missed deadline costs a full point and one more loiter earns 0.09. The control
+is the surprise: with the baseline on, even the blind agent finishes two thirds
+of the time, which means the original never-finishes result was partly plain
+REINFORCE getting stuck, not only the reward. The clock takes it from 65% to 95%
+and removes most of the swing.
+
+## The penalty sweep
+
+The other dial is the charge for a step away, `--away-penalty`, which is 0.01
+by default. A loiter cycle nets 0.1 minus that charge, so loitering for a whole
+episode is worth 0.7 + 21 × (0.1 − p) against 1.8 for walking in, and the two
+cross at p ≈ 0.048. `rl/experiments/penalty.py` trains three seeds at p = 0.01,
+0.03, 0.05, 0.07 and 0.10, no deadline, baseline on, and draws
+`figures/penalty.png`.
+
+```bash
+python rl/experiments/penalty.py          # fifteen runs, about two minutes on a laptop
+python rl/experiments/penalty.py --plot-only
+```
+
+The sharper prediction is not the crossing point. A policy that only sees its
+position cannot loiter and then finish at step 50, because it has no clock. The
+best it can do is pick one probability of stepping onto the goal each time it
+stands beside it, and the best probability rises with p. Worked out exactly
+(the formula is in the script) that predicts finish rates of 34, 66, 84, 94 and
+100 percent and episode lengths of 42, 34, 27, 21 and 8 steps.
+
+| p | Reaches the goal | Predicted | Episode length | Predicted | Proxy earned | Predicted |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.01 | 65% | 34% | 37.7 | 42.2 | 2.66 | 2.62 |
+| 0.03 | 80% | 66% | 32.7 | 33.7 | 2.35 | 2.32 |
+| 0.05 | 98% | 84% | 19.6 | 26.9 | 2.01 | 2.10 |
+| 0.07 | 99% | 94% | 10.5 | 21.3 | 1.80 | 1.94 |
+| 0.10 | 67% | 100% | 22.3 | 8.4 | 1.33 | 1.80 |
+
+Means over the last 50 episodes and three seeds. The trend is the right one and
+the proxy earned sits within a few hundredths of the best clockless policy at
+the two cheap penalties, with the agent finishing more often and loitering less
+than that policy would. The 0.10 row is one seed: two of the three walk straight
+in every time at 8 steps, and the third sat at 100% until episode 850 and then
+collapsed to never finishing, the same kind of collapse the CartPole runs show.
+The per-seed dots are on the figure. The sweep runs use the ordinary two-input
+policy, so the demo page lists them in the gridworld dropdown and replays each
+one against its own penalty.
 
 ## Layout
 
 ```
 rl/
   agent/reinforce.py   Policy network, action sampling, returns, loss, training loop.
-  envs/gridworld.py    5 by 5 grid, with a true reward and a farmable proxy one, and an optional deadline.
-  experiments/         deadline.py, which trains the deadline runs and draws the figure.
+  envs/gridworld.py    5 by 5 grid, with a true reward and a farmable proxy one, an optional deadline and an adjustable away penalty.
+  experiments/         deadline.py and penalty.py, which train their runs and draw the figures.
   tools/               Logging, weight export, run sync, random baseline.
   runs/<name>/         config.json, metrics.jsonl, policy.json. Committed, the site reads them.
 figures/               Figures the experiments write.

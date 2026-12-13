@@ -37,6 +37,8 @@ export type RunEntry = {
   baseline: boolean;
   env: string | null;
   reward_mode: string | null;
+  /** Gridworld proxy runs only: what a step away cost in training. */
+  away_penalty: number | null;
   columns: RunColumns;
   config: Record<string, unknown>;
   last_episode: number | null;

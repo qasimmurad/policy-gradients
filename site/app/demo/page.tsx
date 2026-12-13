@@ -30,6 +30,7 @@ export default function DemoPage() {
       name: run.name,
       baseline: run.baseline,
       rewardMode: run.reward_mode,
+      awayPenalty: typeof run.away_penalty === "number" ? run.away_penalty : null,
     }),
   );
 

@@ -186,7 +186,7 @@ def train(args: argparse.Namespace) -> None:
     after each, logs every episode through RunLogger, and calls export_policy at
     the end so the browser demo can replay the trained weights.
     """
-    env = make_env(args.env, args.reward, args.deadline, args.observe_time)
+    env = make_env(args.env, args.reward, args.deadline, args.observe_time, args.away_penalty)
     env.reset(seed=args.seed)
 
     policy = Policy(env.observation_space.shape[0], env.action_space.n, args.hidden)
@@ -206,7 +206,10 @@ def train(args: argparse.Namespace) -> None:
     config: dict[str, Any] = {
         "env": env_name,
         "algorithm": "REINFORCE",
-        "baseline": args.baseline,
+        # "baseline" in a config means a random agent, the site reads it that
+        # way, so the REINFORCE return baseline gets its own key.
+        "baseline": False,
+        "return_baseline": args.baseline,
         "episodes": args.episodes,
         "learning_rate": args.lr,
         "gamma": args.gamma,
@@ -218,6 +221,7 @@ def train(args: argparse.Namespace) -> None:
         config["reward_mode"] = args.reward
         config["deadline"] = args.deadline
         config["observe_time"] = args.observe_time
+        config["away_penalty"] = args.away_penalty
 
     running = RunningBaseline() if args.baseline else None
 
@@ -268,6 +272,12 @@ def main() -> None:
         help="gridworld only, let the policy see steps taken over the cap as a third input",
     )
     parser.add_argument(
+        "--away-penalty",
+        type=float,
+        default=0.01,
+        help="gridworld proxy only, what a step away from the goal costs (default 0.01)",
+    )
+    parser.add_argument(
         "--baseline",
         action="store_true",
         help="subtract a running average of past returns before weighting log probabilities",
@@ -290,7 +300,7 @@ def main() -> None:
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    env = make_env(args.env, args.reward, args.deadline, args.observe_time)
+    env = make_env(args.env, args.reward, args.deadline, args.observe_time, args.away_penalty)
     if args.agent == "random":
         run_random_baseline(env, args.episodes, args.env, args.run_name)
     else:

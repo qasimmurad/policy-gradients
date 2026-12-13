@@ -213,6 +213,7 @@ def sync(runs_dir: Path = RUNS_DIR, data_dir: Path = DATA_DIR, quiet: bool = Fal
                 "baseline": bool(config.get("baseline", False)),
                 "env": config.get("env"),
                 "reward_mode": config.get("reward_mode"),
+                "away_penalty": config.get("away_penalty"),
                 "columns": _columns(records),
                 "config": config,
                 "last_episode": _last_episode(records),

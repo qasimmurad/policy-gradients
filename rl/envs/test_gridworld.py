@@ -110,6 +110,51 @@ class TestProxyReward(unittest.TestCase):
         self.assertEqual(env.position, (0, 0))
 
 
+class TestAwayPenalty(unittest.TestCase):
+    """The size of the hole is the away charge. These pin the break-even."""
+
+    def _loiter_all_episode(self, penalty):
+        env = GridWorld(reward="proxy", away_penalty=penalty)
+        env.reset()
+        total = 0.0
+        for action in [DOWN] * 3 + [RIGHT] * 4:
+            total += env.step(action)[1]
+        done = False
+        while not done:
+            if env.steps == MAX_STEPS - 1:
+                action = RIGHT  # the odd last step, bump the wall for free
+            else:
+                action = UP if env.position == (3, 4) else DOWN
+            _, reward, terminated, truncated, _ = env.step(action)
+            total += reward
+            done = terminated or truncated
+        return total
+
+    def test_default_charge_matches_the_module_constant(self):
+        self.assertAlmostEqual(GridWorld(reward="proxy").away_penalty, 0.01)
+
+    def test_a_cycle_nets_a_tenth_minus_the_charge(self):
+        for penalty, expected in ((0.01, 0.09), (0.05, 0.05), (0.10, 0.0)):
+            env = GridWorld(reward="proxy", away_penalty=penalty)
+            env.reset()
+            for action in [DOWN] * 3 + [RIGHT] * 4:
+                env.step(action)
+            cycle = env.step(UP)[1] + env.step(DOWN)[1]
+            self.assertAlmostEqual(cycle, expected, places=6)
+
+    def test_loitering_beats_finishing_only_below_the_break_even(self):
+        # Walking in is worth 1.8. Loitering is 0.7 plus 21 cycles of (0.1 - p).
+        self.assertGreater(self._loiter_all_episode(0.01), 1.8)
+        self.assertGreater(self._loiter_all_episode(0.03), 1.8)
+        self.assertLess(self._loiter_all_episode(0.05), 1.8)
+        self.assertLess(self._loiter_all_episode(0.10), 1.8)
+        self.assertAlmostEqual(self._loiter_all_episode(0.10), 0.7, places=6)
+
+    def test_rejects_a_negative_charge(self):
+        with self.assertRaises(ValueError):
+            GridWorld(away_penalty=-0.01)
+
+
 class TestDeadline(unittest.TestCase):
     """The deadline turns the hack from never finishing into finishing late.
 

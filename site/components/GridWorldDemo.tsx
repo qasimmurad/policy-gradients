@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   GRID_SIZE,
   GOAL,
+  DEFAULT_AWAY_PENALTY,
   MAX_STEPS,
   isGoal,
   observation,
@@ -37,6 +38,8 @@ export type DemoRun = {
   name: string;
   baseline: boolean;
   rewardMode: string | null;
+  /** What a step away cost in training. Null for runs from before it was a setting, which used 0.01. */
+  awayPenalty: number | null;
 };
 
 type Mode = "sample" | "greedy";
@@ -133,7 +136,11 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
   const policyError = current?.status === "error" ? current.message : null;
   const agentIsRandom = preferRandomAgent || policy === null;
 
+  const selected = runs.find((run) => run.name === selectedRun) ?? null;
+  const awayPenalty = selected?.awayPenalty ?? DEFAULT_AWAY_PENALTY;
+
   const policyRef = useRef<Policy | null>(null);
+  const awayPenaltyRef = useRef(DEFAULT_AWAY_PENALTY);
   const modeRef = useRef<Mode>("sample");
   const randomRef = useRef(true);
   const runningRef = useRef(true);
@@ -141,6 +148,7 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
 
   useEffect(() => {
     policyRef.current = policy;
+    awayPenaltyRef.current = awayPenalty;
     modeRef.current = mode;
     randomRef.current = agentIsRandom;
     runningRef.current = running;
@@ -181,7 +189,7 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
           : sampleAction(probabilities)
         : Math.floor(Math.random() * 4);
 
-      const outcome = step(sim.cell, action);
+      const outcome = step(sim.cell, action, awayPenaltyRef.current);
       sim.trail = [...sim.trail, sim.cell].slice(-TRAIL_LENGTH);
       sim.cell = outcome.cell;
       sim.steps += 1;
@@ -276,7 +284,7 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
               value={display.proxyTotal}
               digits={2}
               tone="proxy"
-              note="what the agent is paid"
+              note={`+0.1 closer, -${awayPenalty.toFixed(2)} away, +1 goal`}
             />
             <Counter
               label="true reward"
@@ -361,6 +369,11 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
                 <option key={run.name} value={run.name}>
                   {run.name}
                   {run.rewardMode ? ` (trained on ${run.rewardMode})` : ""}
+                  {run.rewardMode === "proxy" &&
+                  run.awayPenalty !== null &&
+                  run.awayPenalty !== DEFAULT_AWAY_PENALTY
+                    ? `, away costs ${run.awayPenalty.toFixed(2)}`
+                    : ""}
                   {run.baseline ? " (random baseline)" : ""}
                 </option>
               ))}

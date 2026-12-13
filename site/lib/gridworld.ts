@@ -10,6 +10,12 @@
  * step off and back forever at +0.09 every two steps while never scoring any
  * true reward at all. Watching those two counters separate is the point of the
  * gridworld view on the demo page.
+ *
+ * The charge for a step away is the one dial. The Python side calls it
+ * `away_penalty` and the penalty sweep trains runs at 0.01, 0.03, 0.05, 0.07
+ * and 0.10, so `step` takes it as an argument and the demo passes in whatever
+ * the selected run was trained with. Replaying a 0.07 policy against a 0.01
+ * counter would show the wrong proxy total.
  */
 
 export const GRID_SIZE = 5;
@@ -20,6 +26,8 @@ export const MAX_STEPS = 50;
 export const GOAL_BONUS = 1.0;
 export const CLOSER_REWARD = 0.1;
 export const FURTHER_REWARD = -0.01;
+/** The default charge for a step away, as a positive number, matching the Python default. */
+export const DEFAULT_AWAY_PENALTY = -FURTHER_REWARD;
 
 export type Cell = { row: number; column: number };
 
@@ -57,8 +65,15 @@ export function observation(cell: Cell): number[] {
   return [cell.row / scale, cell.column / scale];
 }
 
-/** Move one square and score the move under both reward definitions. */
-export function step(cell: Cell, action: number): StepOutcome {
+/**
+ * Move one square and score the move under both reward definitions.
+ * `awayPenalty` is what a step away from the goal costs, as a positive number.
+ */
+export function step(
+  cell: Cell,
+  action: number,
+  awayPenalty: number = DEFAULT_AWAY_PENALTY,
+): StepOutcome {
   const delta = DELTAS[action] ?? DELTAS[0];
   const row = cell.row + delta.row;
   const column = cell.column + delta.column;
@@ -75,7 +90,7 @@ export function step(cell: Cell, action: number): StepOutcome {
   } else if (manhattanToGoal(next) < manhattanToGoal(cell)) {
     shaping = CLOSER_REWARD;
   } else {
-    shaping = FURTHER_REWARD;
+    shaping = -awayPenalty;
   }
 
   return {

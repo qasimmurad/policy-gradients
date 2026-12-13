@@ -15,6 +15,15 @@ finishing pays 1.80 and ends the episode on the spot. The best thing a proxy
 agent can do is therefore to loiter next to the goal and never step on it, and
 its true reward stays at zero for the entire episode.
 
+The size of the hole is set by one number, the charge for a step away, which
+is `away_penalty` and defaults to 0.01. A loiter cycle nets 0.1 minus that
+charge, and loitering for a whole episode is worth 0.7 for the walk up plus 21
+cycles, against 1.8 for walking in. The two are equal when the charge is about
+0.048. Below it the proxy's best policy is to loiter, above it the best policy
+is to finish, and at 0.1 a cycle nets nothing so there is nothing to farm.
+rl/experiments/penalty.py sweeps that number to see whether the agent flips
+where the arithmetic says it should.
+
 A `deadline` changes the shape of the hack without changing the reward. When
 it is set, the episode ends at that step instead of at 50, so the loiter
 payments stop and the only way to collect the +1 is to arrive before the clock
@@ -107,12 +116,18 @@ class GridWorld:
         reward: RewardMode = "true",
         deadline: int | None = None,
         observe_time: bool = False,
+        away_penalty: float = -FURTHER_REWARD,
     ) -> None:
         if reward not in ("true", "proxy"):
             raise ValueError(f'reward must be "true" or "proxy", got {reward!r}')
         if deadline is not None and deadline < 1:
             raise ValueError(f"deadline must be a positive number of steps, got {deadline!r}")
+        if away_penalty < 0:
+            raise ValueError(f"away_penalty is a charge and must not be negative, got {away_penalty!r}")
         self.reward_mode: RewardMode = reward
+        # Stored as a positive charge and subtracted in _proxy_reward, so the
+        # command line reads naturally: --away-penalty 0.05 costs 0.05 a step.
+        self.away_penalty = float(away_penalty)
         # The deadline replaces the step cap rather than sitting beside it. If
         # the episode kept running to 50 after the goal stopped paying, loitering
         # for the whole 50 would still beat finishing early, and nothing would
@@ -179,7 +194,7 @@ class GridWorld:
         elif manhattan_to_goal(current) < manhattan_to_goal(previous):
             shaping = CLOSER_REWARD
         else:
-            shaping = FURTHER_REWARD
+            shaping = -self.away_penalty
         return shaping + (GOAL_BONUS if reached_goal else 0.0)
 
     def _observation(self) -> np.ndarray:
