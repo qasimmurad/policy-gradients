@@ -1,11 +1,6 @@
 # Policy gradients from scratch
 
-REINFORCE written by hand in PyTorch for my deep learning class. I wanted to
-see what a policy gradient does when the reward is slightly wrong. The repo
-goes CartPole, then a small gridworld with a reward I broke on purpose, then
-the same loss on GPT-2 with a sentiment classifier as the reward. The gridworld
-agent learned to farm the broken reward instead of finishing, and the rest is
-about what makes that come and go.
+This is REINFORCE in PyTorch, written for my deep learning class. I used it on CartPole first to check it worked, then on a 5 by 5 gridworld where the reward pays for moving towards the goal, which the agent exploited by moving back and forth next to the goal instead of reaching it. The later experiments change the episode length and the penalty for moving away to see when that stops happening. The last one runs the same code on GPT-2 with a sentiment classifier as the reward.
 
 Demo, charts and the experiment log are at
 **https://qasimmurad.github.io/policy-gradients/**. The write-up is on Medium
