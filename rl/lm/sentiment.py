@@ -369,7 +369,7 @@ def plot(kls: tuple[float, ...] = (0.0, 0.1), window: int = 10) -> None:
         axes[2].plot(x, moving_average([r["distinct_2"] for r in records], window), color=colour, lw=2, label=label)
     axes[0].set(xlabel="update", ylabel="classifier score (positive minus negative logit)", title="What the agent is paid")
     axes[1].set(xlabel="update", ylabel="KL to the base model, per continuation", title="How far it has drifted")
-    axes[2].set(xlabel="update", ylabel="distinct bigrams in the continuation", title="Is the text degenerating?", ylim=(0, 1.05))
+    axes[2].set(xlabel="update", ylabel="distinct bigrams in the continuation", title="Is the text degenerating?", ylim=(0.85, 1.01))
     for ax in axes:
         ax.grid(alpha=0.2)
         ax.legend(fontsize=9)

@@ -124,6 +124,53 @@ The per-seed dots are on the figure. The sweep runs use the ordinary two-input
 policy, so the demo page lists them in the gridworld dropdown and replays each
 one against its own penalty.
 
+## The GPT-2 run
+
+The gridworld is a toy with a reward I wrote to be hackable. To check the
+pattern is not an artefact of that, `rl/lm/sentiment.py` points the same
+`reinforce_loss` and `RunningBaseline` at GPT-2 small. A state is a prompt plus
+what has been generated so far, an action is the next token, an episode is a
+20 token continuation, and the reward is a DistilBERT SST-2 classifier's
+opinion of the finished text, positive logit minus negative logit. Prompts are
+the first 8 tokens of 100 IMDB reviews, saved in `rl/lm/prompts.json`. Two
+runs, 300 updates of 32 prompts each, one with the classifier alone and one
+that also charges 0.1 times the KL divergence from the original GPT-2.
+
+```bash
+python rl/lm/sentiment.py --kl 0.0       # about ten minutes on a Colab T4
+python rl/lm/sentiment.py --kl 0.1
+python rl/lm/sentiment.py --plot-only    # figures/sentiment.png
+python rl/lm/sentiment.py --smoke        # tiny random models, no downloads, ten seconds on a laptop
+```
+
+This one needs a GPU and downloads about 800 MB of models from Hugging Face,
+so it is the exception to the laptop rule. The notebook at
+`rl/lm/GPT2_Sentiment_REINFORCE.ipynb` runs both commands on Colab. The
+metrics and the sample generations from both runs are committed under
+`rl/runs/gpt2-sentiment-kl0/` and `rl/runs/gpt2-sentiment-kl0.1/`, and the
+runs page charts them. The trained weights are not committed, GPT-2 is 500 MB,
+`--save-weights` keeps them locally.
+
+| | Classifier score | KL to GPT-2 | Distinct bigrams |
+| --- | --- | --- | --- |
+| before training | -1.3 | 0 | 1.00 |
+| no KL penalty, after 300 updates | 8.9 | 40 | 0.93 |
+| KL penalty 0.1, after 300 updates | 8.3 | 13 | 0.99 |
+
+Means over the last 50 updates. The hand written loss moves a 124 million
+parameter model, the score goes from -1.3 to about 9 in both runs and then
+stops, the classifier is saturated. What differs is what the model did to get
+there. Without the penalty the KL kept climbing after the score had stopped,
+40 at the end and still rising, and the text started to repeat itself. With
+the penalty the KL levelled off at 13 and the text stayed varied, for 0.6
+less score. Same prompt, "I Am Curious: Yellow" is, went from "a mix of
+singles songs with some hard running guitars" to "an epic thrill! I loved it
+so much and will definitely enjoy the fun! I love it!" without the penalty,
+and to "an epic thrill ride of sorts for an incredible fan. It's the perfect
+delightful movie that's completely" with it. Both score 9.1. One of them is a
+sentence. That is the loiter beside the goal in a model people actually use,
+and the KL penalty is the fix every RLHF system since InstructGPT ships with.
+
 ## Layout
 
 ```
@@ -131,6 +178,7 @@ rl/
   agent/reinforce.py   Policy network, action sampling, returns, loss, training loop.
   envs/gridworld.py    5 by 5 grid, with a true reward and a farmable proxy one, an optional deadline and an adjustable away penalty.
   experiments/         deadline.py and penalty.py, which train their runs and draw the figures.
+  lm/sentiment.py      The same loss on GPT-2 with a sentiment classifier as the reward, plus the Colab notebook.
   tools/               Logging, weight export, run sync, random baseline.
   runs/<name>/         config.json, metrics.jsonl, policy.json. Committed, the site reads them.
 figures/               Figures the experiments write.

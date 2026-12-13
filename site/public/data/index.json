@@ -79,6 +79,98 @@
       }
     },
     {
+      "name": "gpt2-sentiment-kl0",
+      "baseline": false,
+      "env": "gpt2-sentiment",
+      "reward_mode": null,
+      "away_penalty": null,
+      "columns": {
+        "true_reward": false,
+        "proxy_reward": false
+      },
+      "config": {
+        "run_name": "gpt2-sentiment-kl0",
+        "created_at": "2026-12-13T08:39:07Z",
+        "env": "gpt2-sentiment",
+        "algorithm": "REINFORCE",
+        "policy_model": "gpt2",
+        "reward_model": "distilbert-base-uncased-finetuned-sst-2-english",
+        "kl_coef": 0.0,
+        "updates": 300,
+        "batch_size": 32,
+        "new_tokens": 20,
+        "learning_rate": 1e-05,
+        "return_baseline": true,
+        "baseline": false,
+        "prompts": 100,
+        "seed": 0,
+        "device": "cuda"
+      },
+      "last_episode": 299,
+      "updated_at": "2026-12-13T08:42:18Z",
+      "has_policy": false,
+      "has_notes": false,
+      "summary": {
+        "mean_true_last_50": null,
+        "mean_proxy_last_50": null,
+        "episodes": 300,
+        "best_reward": 9.05779,
+        "final_reward": 8.820841,
+        "mean_reward": 5.841497,
+        "mean_last_50": 8.887919,
+        "peak_moving_average": 8.92213,
+        "moving_average_window": 20,
+        "final_loss": -5.535786,
+        "has_loss": true
+      }
+    },
+    {
+      "name": "gpt2-sentiment-kl0.1",
+      "baseline": false,
+      "env": "gpt2-sentiment",
+      "reward_mode": null,
+      "away_penalty": null,
+      "columns": {
+        "true_reward": false,
+        "proxy_reward": false
+      },
+      "config": {
+        "run_name": "gpt2-sentiment-kl0.1",
+        "created_at": "2026-12-13T08:42:30Z",
+        "env": "gpt2-sentiment",
+        "algorithm": "REINFORCE",
+        "policy_model": "gpt2",
+        "reward_model": "distilbert-base-uncased-finetuned-sst-2-english",
+        "kl_coef": 0.1,
+        "updates": 300,
+        "batch_size": 32,
+        "new_tokens": 20,
+        "learning_rate": 1e-05,
+        "return_baseline": true,
+        "baseline": false,
+        "prompts": 100,
+        "seed": 0,
+        "device": "cuda"
+      },
+      "last_episode": 299,
+      "updated_at": "2026-12-13T08:45:42Z",
+      "has_policy": false,
+      "has_notes": false,
+      "summary": {
+        "mean_true_last_50": null,
+        "mean_proxy_last_50": null,
+        "episodes": 300,
+        "best_reward": 8.774792,
+        "final_reward": 7.588843,
+        "mean_reward": 5.521933,
+        "mean_last_50": 8.254795,
+        "peak_moving_average": 8.388049,
+        "moving_average_window": 20,
+        "final_loss": -35.51358,
+        "has_loss": true
+      }
+    },
+    {
       "name": "grid-deadline-N10-s0",
       "baseline": false,
       "env": "gridworld-deadline",
