@@ -71,6 +71,7 @@ def train_one(deadline: int, seed: int, observe_time: bool = True) -> None:
         reward="proxy",
         deadline=deadline,
         observe_time=observe_time,
+        away_penalty=0.01,
         baseline=True,
         episodes=EPISODES,
         lr=0.01,

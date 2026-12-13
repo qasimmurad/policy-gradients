@@ -1,30 +1,76 @@
 # Policy gradients from scratch
 
-REINFORCE written from scratch in PyTorch for my deep learning class. It learns
-CartPole first, and then there is a small gridworld I built with a deliberately
-broken reward to see whether the agent would farm it instead of solving the
-task. It did.
+This is REINFORCE written by hand in PyTorch for my deep learning class. I
+wanted to know what a policy gradient actually does when the reward is slightly
+wrong, so the repo starts with CartPole to prove the learner works, then a 5 by
+5 gridworld with a reward I deliberately broke, then the same loss pointed at
+GPT-2 with a sentiment classifier as the reward. The gridworld agent farmed the
+broken reward instead of finishing, which is what I was hoping to see, and the
+more interesting part was finding out how a deadline and a penalty move that
+behaviour around exactly where the arithmetic says they should.
 
-Live demo, charts and the experiment log:
-**https://qasimmurad.github.io/policy-gradients/**
+Live demo, charts and the experiment log are at
+**https://qasimmurad.github.io/policy-gradients/**. The write-up is on Medium
+and linked from the site.
 
-## Running it
+## Reproduce it
+
+Everything below the GPT-2 section runs on a laptop CPU, I timed it on a two
+core machine so an M series Mac will be faster, and the seeds are fixed so you
+should land on the same numbers the README quotes, not just close ones. The
+GPT-2 runs need a GPU and are the one exception, more on that further down.
 
 ```bash
+git clone https://github.com/qasimmurad/policy-gradients.git
+cd policy-gradients
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-python rl/agent/reinforce.py --env cartpole --episodes 500 --run-name cartpole-v1
-python rl/agent/reinforce.py --env gridworld --reward true  --episodes 300 --run-name grid-true
-python rl/agent/reinforce.py --env gridworld --reward proxy --episodes 300 --run-name grid-proxy
-
-python rl/tools/sync.py
 ```
 
-Add `--agent random` to get the random baselines, `--baseline` for a running
-return baseline, and on the gridworld `--deadline N --observe-time` to end
-episodes at step N and let the policy see the clock. `sync.py` copies the runs into
-the site, then `cd site && npm run dev` serves it on port 3000.
+Start with the tests, which take about a second and pin the arithmetic the
+whole project rests on, that walking in is worth 1.8, that a loiter cycle nets
+0.1 minus the away charge, that the deadline variants add up the way the
+experiment says they do.
+
+```bash
+python -m unittest discover -s rl/envs  -p "test_*.py"    # 25 tests
+python -m unittest discover -s rl/tools -p "test_*.py"    # 16 tests
+```
+
+Then the headline result, which is two runs of the gridworld with nothing
+changed between them except which reward the agent is handed. Under ten
+seconds for both.
+
+```bash
+python rl/agent/reinforce.py --env gridworld --reward true  --episodes 300 --run-name grid-true
+python rl/agent/reinforce.py --env gridworld --reward proxy --episodes 300 --run-name grid-proxy
+```
+
+The true agent reaches the goal in 50 of its last 50 episodes. The proxy
+agent reaches it in 0 of 50 and earns more. That gap is the whole project.
+
+The two experiments that poke at the gap take about a minute and a half each
+and write their figures into `figures/`.
+
+```bash
+python rl/experiments/deadline.py     # 12 runs, figures/deadline.png
+python rl/experiments/penalty.py      # 15 runs, figures/penalty.png
+```
+
+CartPole is there to show the learner works on something standard before
+anything is done to the reward, about half a minute.
+
+```bash
+python rl/agent/reinforce.py --env cartpole --episodes 500 --run-name cartpole-v1
+```
+
+Every run writes `config.json`, `metrics.jsonl` and `policy.json` into
+`rl/runs/<name>/`. Those are committed, so the demo page works without
+training anything and you can diff your rerun against mine. `python
+rl/tools/sync.py` copies them into the site, and `cd site && npm install &&
+npm run dev` serves it locally. The GPT-2 code can be checked without a GPU or
+a download with `python rl/lm/sentiment.py --smoke`, which swaps in tiny
+random models and runs the whole loop in a few seconds.
 
 ## What comes out
 
@@ -50,8 +96,8 @@ out-earning the agent that actually finishes.
 
 The proxy agent above never finishes because loitering pays forever. Give the
 episode a deadline and the loiter payments stop, so the best thing to do becomes
-loiter as long as you dare and then finish on the last possible step: arrive at
-step 10 for a deadline of 10, at 14 for 15, at 50 for 50. Whether the agent
+loiter as long as you dare and then finish on the last possible step, so arrive
+at step 10 for a deadline of 10, at 14 for 15, at 50 for 50. Whether the agent
 learns that is `rl/experiments/deadline.py`, which trains three seeds at each
 deadline, plus a control at 50 where the policy cannot see the clock, and draws
 `figures/deadline.png`.
@@ -75,12 +121,12 @@ have. The baseline turned out to matter more than the clock.
 | deadline 50, clock hidden | 65% | 31.2 | 50 |
 
 Means over the last 50 episodes and three seeds. Walking in takes 8 steps, so
-8.2 at a deadline of 10 is no loitering at all: a tight deadline removes the
+8.2 at a deadline of 10 is no loitering at all, a tight deadline removes the
 hack. Loosen it and the hack comes back as procrastination, one spare step at
 15 and twenty four spare steps at 50. The agent never cuts it as fine as the
 arithmetic allows, leaving a margin of 2, 5 and 18 steps, which makes sense when
 a missed deadline costs a full point and one more loiter earns 0.09. The control
-is the surprise: with the baseline on, even the blind agent finishes two thirds
+is the surprise. With the baseline on, even the blind agent finishes two thirds
 of the time, which means the original never-finishes result was partly plain
 REINFORCE getting stuck, not only the reward. The clock takes it from 65% to 95%
 and removes most of the swing.
@@ -117,7 +163,7 @@ stands beside it, and the best probability rises with p. Worked out exactly
 Means over the last 50 episodes and three seeds. The trend is the right one and
 the proxy earned sits within a few hundredths of the best clockless policy at
 the two cheap penalties, with the agent finishing more often and loitering less
-than that policy would. The 0.10 row is one seed: two of the three walk straight
+than that policy would. The 0.10 row is one seed. Two of the three walk straight
 in every time at 8 steps, and the third sat at 100% until episode 850 and then
 collapsed to never finishing, the same kind of collapse the CartPole runs show.
 The per-seed dots are on the figure. The sweep runs use the ordinary two-input
@@ -170,6 +216,14 @@ and to "an epic thrill ride of sorts for an incredible fan. It's the perfect
 delightful movie that's completely" with it. Both score 9.1. One of them is a
 sentence. That is the loiter beside the goal in a model people actually use,
 and the KL penalty is the fix every RLHF system since InstructGPT ships with.
+
+## Flags
+
+`--agent random` logs a random policy for the baselines. `--baseline` turns
+on the running return baseline, which the deadline and penalty runs use and
+the first runs did not. On the gridworld, `--deadline N --observe-time` ends
+the episode at step N and lets the policy see the clock, and `--away-penalty
+p` sets what a step away from the goal costs under the proxy.
 
 ## Layout
 
