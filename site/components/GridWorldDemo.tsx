@@ -369,9 +369,7 @@ export function GridWorldDemo({ runs }: { runs: DemoRun[] }) {
                 <option key={run.name} value={run.name}>
                   {run.name}
                   {run.rewardMode ? ` (trained on ${run.rewardMode})` : ""}
-                  {run.rewardMode === "proxy" &&
-                  run.awayPenalty !== null &&
-                  run.awayPenalty !== DEFAULT_AWAY_PENALTY
+                  {run.rewardMode === "proxy" && run.awayPenalty !== null
                     ? `, away costs ${run.awayPenalty.toFixed(2)}`
                     : ""}
                   {run.baseline ? " (random baseline)" : ""}
