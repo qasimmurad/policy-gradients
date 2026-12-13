@@ -175,8 +175,10 @@ def reinforce_loss(
     usual return becomes less likely. With `baseline` at zero this is the plain
     algorithm the early runs used.
     """
-    weights = torch.as_tensor(returns, dtype=torch.float32) - baseline
-    return -(torch.stack(log_probs) * weights).sum()
+    stacked = torch.stack(log_probs)
+    # Same device as the log probabilities, so this works on a GPU too.
+    weights = torch.as_tensor(returns, dtype=torch.float32, device=stacked.device) - baseline
+    return -(stacked * weights).sum()
 
 
 def train(args: argparse.Namespace) -> None:
